@@ -1,4 +1,5 @@
 import axios from "axios"
+import { demoApi, IS_DEMO_MODE } from "@/lib/demoStore"
 
 const API_BASE = `${import.meta.env.VITE_API_URL ?? ""}/api/v1`
 
@@ -220,143 +221,145 @@ export interface ExamAnalytics {
   recent_attempts: RecentAttemptStat[]
 }
 
-export const toeicApi = {
-  // Student
-  listPublishedExams: async () => {
-    const res = await api.get<{ data: ExamSummary[]; count: number }>("/exams/")
-    return res.data
-  },
-  listMyAttempts: async () => {
-    const res = await api.get<{ data: AttemptHistoryItem[]; count: number }>(
-      "/attempts/me",
-    )
-    return res.data
-  },
-  startExam: async (examId: string) => {
-    const res = await api.post<AttemptSession>(`/attempts/start/${examId}`)
-    return res.data
-  },
-  getAttemptSession: async (attemptId: string) => {
-    const res = await api.get<AttemptSession>(`/attempts/${attemptId}`)
-    return res.data
-  },
-  saveAnswer: async (
-    attemptId: string,
-    questionId: string,
-    selectedOption: "A" | "B" | "C" | "D" | null,
-  ) => {
-    const res = await api.put<SaveAnswerResponse>(
-      `/attempts/${attemptId}/answer`,
-      {
-        question_id: questionId,
-        selected_option: selectedOption,
+export const toeicApi = IS_DEMO_MODE
+  ? demoApi
+  : {
+      // Student
+      listPublishedExams: async () => {
+        const res = await api.get<{ data: ExamSummary[]; count: number }>("/exams/")
+        return res.data
       },
-    )
-    return res.data
-  },
-  submitAttempt: async (attemptId: string) => {
-    const res = await api.post<SubmitAttemptResponse>(
-      `/attempts/${attemptId}/submit`,
-    )
-    return res.data
-  },
-  getAttemptResult: async (attemptId: string) => {
-    const res = await api.get<AttemptResultDetail>(
-      `/attempts/${attemptId}/result`,
-    )
-    return res.data
-  },
+      listMyAttempts: async () => {
+        const res = await api.get<{ data: AttemptHistoryItem[]; count: number }>(
+          "/attempts/me",
+        )
+        return res.data
+      },
+      startExam: async (examId: string) => {
+        const res = await api.post<AttemptSession>(`/attempts/start/${examId}`)
+        return res.data
+      },
+      getAttemptSession: async (attemptId: string) => {
+        const res = await api.get<AttemptSession>(`/attempts/${attemptId}`)
+        return res.data
+      },
+      saveAnswer: async (
+        attemptId: string,
+        questionId: string,
+        selectedOption: "A" | "B" | "C" | "D" | null,
+      ) => {
+        const res = await api.put<SaveAnswerResponse>(
+          `/attempts/${attemptId}/answer`,
+          {
+            question_id: questionId,
+            selected_option: selectedOption,
+          },
+        )
+        return res.data
+      },
+      submitAttempt: async (attemptId: string) => {
+        const res = await api.post<SubmitAttemptResponse>(
+          `/attempts/${attemptId}/submit`,
+        )
+        return res.data
+      },
+      getAttemptResult: async (attemptId: string) => {
+        const res = await api.get<AttemptResultDetail>(
+          `/attempts/${attemptId}/result`,
+        )
+        return res.data
+      },
 
-  // Lecturer / Admin
-  listAllExams: async () => {
-    const res = await api.get<{ data: ExamSummary[]; count: number }>(
-      "/exams/manage",
-    )
-    return res.data
-  },
-  importDocx: async (file: File, expectedPrefix?: string) => {
-    const form = new FormData()
-    form.append("file", file)
-    if (expectedPrefix?.trim()) {
-      form.append("expected_prefix", expectedPrefix.trim())
+      // Lecturer / Admin
+      listAllExams: async () => {
+        const res = await api.get<{ data: ExamSummary[]; count: number }>(
+          "/exams/manage",
+        )
+        return res.data
+      },
+      importDocx: async (file: File, expectedPrefix?: string) => {
+        const form = new FormData()
+        form.append("file", file)
+        if (expectedPrefix?.trim()) {
+          form.append("expected_prefix", expectedPrefix.trim())
+        }
+        const res = await api.post<ImportExamResult>("/exams/import", form, {
+          headers: { "Content-Type": "multipart/form-data" },
+        })
+        return res.data
+      },
+      getExamDetailAdmin: async (examId: string) => {
+        const res = await api.get<ExamDetailAdmin>(`/exams/${examId}/manage`)
+        return res.data
+      },
+      updateExam: async (
+        examId: string,
+        data: Partial<
+          Pick<
+            ExamSummary,
+            | "title"
+            | "description"
+            | "duration_minutes"
+            | "shuffle_questions"
+            | "shuffle_answers"
+          >
+        >,
+      ) => {
+        const res = await api.patch<ExamSummary>(`/exams/${examId}`, data)
+        return res.data
+      },
+      publishExam: async (examId: string, isPublished: boolean) => {
+        const res = await api.patch<ExamSummary>(`/exams/${examId}/publish`, {
+          is_published: isPublished,
+        })
+        return res.data
+      },
+      updateGroup: async (
+        examId: string,
+        groupId: string,
+        data: Partial<
+          Pick<
+            QuestionGroup,
+            "title" | "passage_content" | "passage_image_url" | "shuffle_questions"
+          >
+        >,
+      ) => {
+        const res = await api.patch<QuestionGroup>(
+          `/exams/${examId}/groups/${groupId}`,
+          data,
+        )
+        return res.data
+      },
+      updateQuestion: async (
+        examId: string,
+        questionId: string,
+        data: Partial<
+          Pick<
+            QuestionAdmin,
+            | "content"
+            | "option_a"
+            | "option_b"
+            | "option_c"
+            | "option_d"
+            | "correct_option"
+            | "hint"
+            | "shuffle_question"
+            | "shuffle_answers"
+          >
+        >,
+      ) => {
+        const res = await api.patch<QuestionAdmin>(
+          `/exams/${examId}/questions/${questionId}`,
+          data,
+        )
+        return res.data
+      },
+      deleteExam: async (examId: string) => {
+        const res = await api.delete<{ message: string }>(`/exams/${examId}`)
+        return res.data
+      },
+      getExamAnalytics: async (examId: string) => {
+        const res = await api.get<ExamAnalytics>(`/exams/${examId}/analytics`)
+        return res.data
+      },
     }
-    const res = await api.post<ImportExamResult>("/exams/import", form, {
-      headers: { "Content-Type": "multipart/form-data" },
-    })
-    return res.data
-  },
-  getExamDetailAdmin: async (examId: string) => {
-    const res = await api.get<ExamDetailAdmin>(`/exams/${examId}/manage`)
-    return res.data
-  },
-  updateExam: async (
-    examId: string,
-    data: Partial<
-      Pick<
-        ExamSummary,
-        | "title"
-        | "description"
-        | "duration_minutes"
-        | "shuffle_questions"
-        | "shuffle_answers"
-      >
-    >,
-  ) => {
-    const res = await api.patch<ExamSummary>(`/exams/${examId}`, data)
-    return res.data
-  },
-  publishExam: async (examId: string, isPublished: boolean) => {
-    const res = await api.patch<ExamSummary>(`/exams/${examId}/publish`, {
-      is_published: isPublished,
-    })
-    return res.data
-  },
-  updateGroup: async (
-    examId: string,
-    groupId: string,
-    data: Partial<
-      Pick<
-        QuestionGroup,
-        "title" | "passage_content" | "passage_image_url" | "shuffle_questions"
-      >
-    >,
-  ) => {
-    const res = await api.patch<QuestionGroup>(
-      `/exams/${examId}/groups/${groupId}`,
-      data,
-    )
-    return res.data
-  },
-  updateQuestion: async (
-    examId: string,
-    questionId: string,
-    data: Partial<
-      Pick<
-        QuestionAdmin,
-        | "content"
-        | "option_a"
-        | "option_b"
-        | "option_c"
-        | "option_d"
-        | "correct_option"
-        | "hint"
-        | "shuffle_question"
-        | "shuffle_answers"
-      >
-    >,
-  ) => {
-    const res = await api.patch<QuestionAdmin>(
-      `/exams/${examId}/questions/${questionId}`,
-      data,
-    )
-    return res.data
-  },
-  deleteExam: async (examId: string) => {
-    const res = await api.delete<{ message: string }>(`/exams/${examId}`)
-    return res.data
-  },
-  getExamAnalytics: async (examId: string) => {
-    const res = await api.get<ExamAnalytics>(`/exams/${examId}/analytics`)
-    return res.data
-  },
-}

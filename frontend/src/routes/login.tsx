@@ -9,6 +9,7 @@ import { z } from "zod"
 
 import type { Body_login_login_access_token as AccessToken } from "@/client"
 import { AuthLayout } from "@/components/Common/AuthLayout"
+import { Button } from "@/components/ui/button"
 import {
   Form,
   FormControl,
@@ -21,6 +22,7 @@ import { Input } from "@/components/ui/input"
 import { LoadingButton } from "@/components/ui/loading-button"
 import { PasswordInput } from "@/components/ui/password-input"
 import useAuth, { isLoggedIn } from "@/hooks/useAuth"
+import { IS_DEMO_MODE } from "@/lib/demoStore"
 
 const formSchema = z.object({
   username: z.email({ message: "Invalid email address" }),
@@ -51,7 +53,7 @@ export const Route = createFileRoute("/login")({
 })
 
 function Login() {
-  const { loginMutation } = useAuth()
+  const { loginMutation, loginAsDemoRole } = useAuth()
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
     mode: "onBlur",
@@ -75,8 +77,36 @@ function Login() {
           className="flex flex-col gap-6"
         >
           <div className="flex flex-col items-center gap-2 text-center">
-            <h1 className="text-2xl font-bold">Login to your account</h1>
+            <h1 className="text-2xl font-bold">TOEIC Reading Studio</h1>
+            {IS_DEMO_MODE && (
+              <p className="text-xs text-muted-foreground">
+                Chế độ Live Demo trên Firebase Hosting (tích hợp sẵn 100 câu ETS Test 10)
+              </p>
+            )}
           </div>
+
+          {IS_DEMO_MODE && (
+            <div className="grid gap-2.5 rounded-xl border bg-muted/40 p-3">
+              <p className="text-xs font-medium text-center text-muted-foreground">
+                Vào nhanh 1 chạm để trải nghiệm:
+              </p>
+              <Button
+                type="button"
+                className="w-full bg-violet-600 hover:bg-violet-700 text-white"
+                onClick={() => loginAsDemoRole("lecturer")}
+              >
+                Vào cổng Giảng viên (Admin / Thống kê)
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                className="w-full"
+                onClick={() => loginAsDemoRole("student")}
+              >
+                Vào phòng thi Sinh viên (100 câu / 75p)
+              </Button>
+            </div>
+          )}
 
           <div className="grid gap-4">
             <FormField

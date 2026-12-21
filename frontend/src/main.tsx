@@ -20,6 +20,7 @@ client.setConfig({
 })
 
 const handleApiError = (error: Error) => {
+  if (import.meta.env.VITE_DEMO_MODE === "true") return
   if (
     error instanceof AxiosError &&
     [401, 403].includes(error.response?.status ?? 0)

@@ -8,6 +8,14 @@ import {
   type UserRegister,
   UsersService,
 } from "@/client"
+import {
+  clearDemoUser,
+  DEMO_LECTURER,
+  DEMO_STUDENT,
+  getDemoUser,
+  IS_DEMO_MODE,
+  setDemoUser,
+} from "@/lib/demoStore"
 import { handleError } from "@/utils"
 import useCustomToast from "./useCustomToast"
 
@@ -22,15 +30,32 @@ const useAuth = () => {
 
   const { data: user } = useQuery<UserPublic | null, Error>({
     queryKey: ["currentUser"],
-    queryFn: async () => (await UsersService.readUserMe()).data,
+    queryFn: async () => {
+      if (IS_DEMO_MODE) {
+        return getDemoUser() ?? DEMO_STUDENT
+      }
+      return (await UsersService.readUserMe()).data
+    },
     enabled: isLoggedIn(),
   })
 
   const signUpMutation = useMutation({
-    mutationFn: (data: UserRegister) =>
-      UsersService.registerUser({ body: data }),
+    mutationFn: async (data: UserRegister) => {
+      if (IS_DEMO_MODE) {
+        setDemoUser({
+          id: `demo-${Date.now()}`,
+          email: data.email,
+          full_name: data.full_name ?? "Sinh viên Demo",
+          is_active: true,
+          is_superuser: false,
+          created_at: new Date().toISOString(),
+        })
+        return
+      }
+      return UsersService.registerUser({ body: data })
+    },
     onSuccess: () => {
-      navigate({ to: "/login" })
+      navigate({ to: IS_DEMO_MODE ? "/" : "/login" })
     },
     onError: handleError.bind(showErrorToast),
     onSettled: () => {
@@ -39,6 +64,17 @@ const useAuth = () => {
   })
 
   const login = async (data: AccessToken) => {
+    if (IS_DEMO_MODE) {
+      const isAdmin =
+        data.username.toLowerCase().includes("admin") ||
+        data.username.toLowerCase().includes("lecturer")
+      setDemoUser(
+        isAdmin
+          ? { ...DEMO_LECTURER, email: data.username }
+          : { ...DEMO_STUDENT, email: data.username },
+      )
+      return
+    }
     const response = await LoginService.loginAccessToken({
       body: data,
     })
@@ -48,19 +84,32 @@ const useAuth = () => {
   const loginMutation = useMutation({
     mutationFn: login,
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["currentUser"] })
       navigate({ to: "/" })
     },
     onError: handleError.bind(showErrorToast),
   })
 
+  const loginAsDemoRole = (role: "lecturer" | "student") => {
+    setDemoUser(role === "lecturer" ? DEMO_LECTURER : DEMO_STUDENT)
+    queryClient.invalidateQueries({ queryKey: ["currentUser"] })
+    navigate({ to: "/" })
+  }
+
   const logout = () => {
-    localStorage.removeItem("access_token")
+    if (IS_DEMO_MODE) {
+      clearDemoUser()
+    } else {
+      localStorage.removeItem("access_token")
+    }
+    queryClient.clear()
     navigate({ to: "/login" })
   }
 
   return {
     signUpMutation,
     loginMutation,
+    loginAsDemoRole,
     logout,
     user,
   }
