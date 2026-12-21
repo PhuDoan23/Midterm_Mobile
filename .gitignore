@@ -16,3 +16,11 @@ __pycache__/
 .ruff_cache/
 .DS_Store
 .firebase/
+
+# Local submission drafts and generated review/design evidence
+/BaoCao-HovaTen-Masinhvien.docx
+/deliverables/FIREBASE_FUNCTION_AUDIT.md
+/deliverables/FLUTTER_CODING_PROMPT.md
+/deliverables/figma-assets/
+/deliverables/flutter-validation/
+/deliverables/test-evidence/
