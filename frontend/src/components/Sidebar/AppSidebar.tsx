@@ -1,4 +1,11 @@
-import { Briefcase, Home, Users } from "lucide-react"
+import {
+  BookOpenCheck,
+  Briefcase,
+  FileUp,
+  History,
+  Home,
+  Users,
+} from "lucide-react"
 
 import { SidebarAppearance } from "@/components/Common/Appearance"
 import { Logo } from "@/components/Common/Logo"
@@ -13,15 +20,21 @@ import { type Item, Main } from "./Main"
 import { User } from "./User"
 
 const baseItems: Item[] = [
-  { icon: Home, title: "Dashboard", path: "/" },
+  { icon: Home, title: "Trang chủ", path: "/" },
+  { icon: BookOpenCheck, title: "Phòng thi TOEIC", path: "/exams" },
+  { icon: History, title: "Lịch sử làm bài", path: "/history" },
   { icon: Briefcase, title: "Items", path: "/items" },
 ]
 
 export function AppSidebar() {
   const { user: currentUser } = useAuth()
 
-  const items = currentUser?.is_superuser
-    ? [...baseItems, { icon: Users, title: "Admin", path: "/admin" }]
+  const items: Item[] = currentUser?.is_superuser
+    ? [
+        ...baseItems,
+        { icon: FileUp, title: "Quản lý đề thi", path: "/lecturer/exams" },
+        { icon: Users, title: "Admin", path: "/admin" },
+      ]
     : baseItems
 
   return (
