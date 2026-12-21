@@ -10,6 +10,7 @@
     "preview": "vite preview",
     "generate-client": "openapi-ts",
     "test": "bunx playwright test",
+    "test:toeic": "node --test tests-unit/demoStore.test.mjs",
     "test:ui": "bunx playwright test --ui"
   },
   "dependencies": {
