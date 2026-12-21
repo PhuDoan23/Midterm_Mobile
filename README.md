@@ -1,167 +1,156 @@
-# Full Stack FastAPI Template
+# TOEIC Reading Studio
 
-<a href="https://github.com/fastapi/full-stack-fastapi-template/actions?query=workflow%3A%22Test+Docker+Compose%22" target="_blank"><img src="https://github.com/fastapi/full-stack-fastapi-template/workflows/Test%20Docker%20Compose/badge.svg" alt="Test Docker Compose"></a>
-<a href="https://github.com/fastapi/full-stack-fastapi-template/actions?query=workflow%3A%22Test+Backend%22" target="_blank"><img src="https://github.com/fastapi/full-stack-fastapi-template/workflows/Test%20Backend/badge.svg" alt="Test Backend"></a>
-<a href="https://coverage-badge.samuelcolvin.workers.dev/redirect/fastapi/full-stack-fastapi-template" target="_blank"><img src="https://coverage-badge.samuelcolvin.workers.dev/fastapi/full-stack-fastapi-template.svg" alt="Coverage"></a>
+TOEIC Reading Studio là ứng dụng thi thử TOEIC Reading cho sinh viên và công cụ quản lý đề cho giảng viên. Repo có web React, app Flutter cho iOS/Android và API FastAPI dùng PostgreSQL.
 
-## Technology Stack and Features
+## Chạy nhanh để xem sản phẩm
 
-- ⚡ [**FastAPI**](https://fastapi.tiangolo.com) for the Python backend API.
-  - 🧰 [SQLModel](https://sqlmodel.tiangolo.com) for the Python SQL database interactions (ORM).
-  - 🔍 [Pydantic](https://docs.pydantic.dev), used by FastAPI, for the data validation and settings management.
-  - 💾 [PostgreSQL](https://www.postgresql.org) as the SQL database.
-- 🚀 [React](https://react.dev) for the frontend.
-  - 🧩 Built into the backend application and served by FastAPI on the same domain as the API.
-  - 💃 Using TypeScript, hooks, [Vite](https://vitejs.dev), and other parts of a modern frontend stack.
-  - 🎨 [Tailwind CSS](https://tailwindcss.com) and [shadcn/ui](https://ui.shadcn.com) for the frontend components.
-  - 🤖 An automatically generated frontend client.
-  - 🧪 [Playwright](https://playwright.dev) for End-to-End testing.
-  - 🦇 Dark mode support.
-- ☁️ [FastAPI Cloud](https://fastapicloud.com) for deployment.
-- 🐋 [Docker Compose](https://www.docker.com) for local services and self-hosted deployment.
-  - 📞 [Traefik](https://traefik.io) as a reverse proxy with automatic HTTPS.
-- 🔒 Secure password hashing by default.
-- 🔑 JWT (JSON Web Token) authentication.
-- 📫 Email based password recovery.
-- 📬 [Mailcatcher](https://mailcatcher.me) for local email testing during development.
-- ✅ Tests with [Pytest](https://pytest.org).
-- 🚢 Deployment with FastAPI Cloud or self-hosting with Docker Compose and Traefik.
-- 🏭 CI (continuous integration) and CD (continuous deployment) based on GitHub Actions.
+### Web demo offline
 
-### Dashboard Login
-
-[![Dashboard login screenshot](img/login.png)](https://github.com/fastapi/full-stack-fastapi-template)
-
-### Dashboard - Admin
-
-[![Admin dashboard screenshot](img/dashboard.png)](https://github.com/fastapi/full-stack-fastapi-template)
-
-### Dashboard - Items
-
-[![Items dashboard screenshot](img/dashboard-items.png)](https://github.com/fastapi/full-stack-fastapi-template)
-
-### Dashboard - Dark Mode
-
-[![Dark mode dashboard screenshot](img/dashboard-dark.png)](https://github.com/fastapi/full-stack-fastapi-template)
-
-### Interactive API Documentation
-
-[![API docs](img/docs.png)](https://github.com/fastapi/full-stack-fastapi-template)
-
-## How To Use It
-
-You can **just fork or clone** this repository and use it as is.
-
-✨ It just works. ✨
-
-### How to Use a Private Repository
-
-If you want to have a private repository, GitHub won't allow you to simply fork it as it doesn't allow changing the visibility of forks.
-
-But you can do the following:
-
-- Create a new GitHub repo, for example `my-full-stack`.
-- Clone this repository manually, set the name with the name of the project you want to use, for example `my-full-stack`:
+Cần [Bun](https://bun.sh/) và Node.js. Từ thư mục gốc repo:
 
 ```bash
-git clone git@github.com:fastapi/full-stack-fastapi-template.git my-full-stack
+bun install
+VITE_DEMO_MODE=true bun run dev
 ```
 
-- Enter into the new directory:
+Mở <http://localhost:5173>. Ở màn hình đăng nhập, chọn **Vào cổng Giảng viên** hoặc **Vào phòng thi Sinh viên**; không cần tài khoản hay backend. Demo có sẵn đề TOEIC Reading Test 10, gồm 100 câu và 19 nhóm. Dữ liệu lượt thi được lưu trong `localStorage` của trình duyệt; xóa dữ liệu trang để bắt đầu lại.
+
+> Web demo dùng dữ liệu giả lập trên máy. Chức năng import trong chế độ này mô phỏng thao tác với fixture, không gửi DOCX đến parser hay lưu vào PostgreSQL. Muốn xem import thật, chạy API theo phần bên dưới.
+
+### Flutter demo offline
+
+Cần Flutter SDK tương thích với Dart constraint trong [`mobile/pubspec.yaml`](mobile/pubspec.yaml), cùng iOS Simulator trên macOS hoặc Android Emulator.
 
 ```bash
-cd my-full-stack
+cd mobile
+flutter pub get
+flutter devices
+flutter run -d <device-id> --dart-define=APP_MODE=demo
 ```
 
-- Set the new origin to your new repository, copy it from the GitHub interface, for example:
+Demo Flutter dùng fixture trên thiết bị, không cần backend, Firebase hay đăng nhập thật. Có thể chọn vai trò giảng viên hoặc sinh viên ngay trong app. Hướng dẫn đầy đủ nằm trong [`mobile/README.md`](mobile/README.md).
+
+## Chạy web cùng API thật
+
+Cần Docker Desktop với Docker Compose, [uv](https://docs.astral.sh/uv/), Bun và Python 3.14 trở lên.
+
+### 1. Cấu hình môi trường
+
+Từ thư mục gốc:
 
 ```bash
-git remote set-url origin git@github.com:octocat/my-full-stack.git
+if [ ! -f .env ]; then cp .env.example .env; fi
 ```
 
-- Add this repo as another "remote" to allow you to get updates later:
+Đổi `SECRET_KEY`, `FIRST_SUPERUSER_PASSWORD` và `POSTGRES_PASSWORD` thành giá trị riêng cho máy chạy. Nếu đổi `POSTGRES_PASSWORD`, cập nhật cùng mật khẩu trong `DATABASE_URL`. Có thể tạo secret bằng:
 
 ```bash
-git remote add upstream git@github.com:fastapi/full-stack-fastapi-template.git
+python3 -c 'import secrets; print(secrets.token_urlsafe(32))'
 ```
 
-- Push the code to your new repository:
+Các giá trị trong `.env.example` chỉ dành cho môi trường local. Không dùng chúng khi public hoặc deploy.
+
+### 2. Khởi động PostgreSQL và chuẩn bị dữ liệu
+
+Từ thư mục gốc, chạy PostgreSQL và Mailcatcher:
 
 ```bash
-git push -u origin master
+docker compose up -d db mailcatcher
 ```
 
-### Update From the Original Template
-
-After cloning the repository, and after doing changes, you might want to get the latest changes from this original template.
-
-- Make sure you added the original repository as a remote, you can check it with:
+Trong terminal backend:
 
 ```bash
-git remote -v
-
-origin    git@github.com:octocat/my-full-stack.git (fetch)
-origin    git@github.com:octocat/my-full-stack.git (push)
-upstream    git@github.com:fastapi/full-stack-fastapi-template.git (fetch)
-upstream    git@github.com:fastapi/full-stack-fastapi-template.git (push)
+cd backend
+uv sync
+uv run bash scripts/prestart.sh
+uv run python -m app.seed_toeic
+uv run fastapi dev
 ```
 
-- Pull the latest changes without merging:
+`prestart.sh` chạy migration và tạo tài khoản giảng viên lấy từ `FIRST_SUPERUSER` trong `.env`. Lệnh seed tạo đề mẫu đã xuất bản và tài khoản sinh viên mẫu khi bảng đề thi còn trống.
+
+### 3. Khởi động web frontend
+
+Trong terminal khác, tại thư mục gốc:
 
 ```bash
-git pull --no-commit upstream master
+bun install
+VITE_API_URL=http://localhost:8000 bun run dev
 ```
 
-This will download the latest changes from this template without committing them, that way you can check everything is right before committing.
+Mở <http://localhost:5173>. Đăng nhập giảng viên bằng email và mật khẩu trong `.env`. Tài khoản sinh viên mẫu do lệnh seed tạo là `student@hutech.edu.vn` với mật khẩu `Student@1234` (chỉ dùng local).
 
-- If there are conflicts, solve them in your editor.
+Giảng viên có thể vào **Quản lý đề thi**, xem đề mẫu, sửa nội dung, xuất bản/ẩn đề và xem thống kê. Để thử import thật, dùng file [`deliverables/TOEIC_Reading_Test10_2386400700.docx`](deliverables/TOEIC_Reading_Test10_2386400700.docx), sau đó xuất bản đề đã import để sinh viên làm bài. Tài khoản sinh viên có thể làm bài, xem kết quả và lịch sử.
 
-- Once you are done, commit the changes:
+Địa chỉ hữu ích:
+
+- Frontend: <http://localhost:5173>
+- Backend API: <http://localhost:8000>
+- Swagger UI: <http://localhost:8000/docs>
+- Mailcatcher: <http://localhost:1080>
+- PostgreSQL: `localhost:5432`
+
+## Kết nối Flutter với API thật
+
+Khởi động backend như phần trên. Từ `mobile/`, chọn device ID thực tế bằng `flutter devices` rồi chạy:
 
 ```bash
-git merge --continue
+flutter run -d <device-id> \
+  --dart-define=APP_MODE=api \
+  --dart-define=API_BASE_URL=http://localhost:8000
 ```
 
-### Configure
+Với Android Emulator, thay địa chỉ API bằng `http://10.0.2.2:8000`. Đăng nhập bằng một trong các tài khoản API. Chế độ API dùng FastAPI/PostgreSQL; khi máy chủ lỗi, app báo lỗi và không tự chuyển sang demo.
 
-You can update the local settings in the `.env` file. Before deploying, configure the environment variables and secrets described in the [FastAPI Cloud deployment guide](./deployment.md) or the [Docker Compose deployment guide](./deployment-docker-compose.md). Never deploy with the default `changethis` values.
+## Chạy kiểm tra
 
-### Generate Secret Keys
-
-Some environment variables in the `.env` file have a default value of `changethis`.
-
-You have to change them with a secret key, to generate secret keys you can run the following command:
+Các lệnh dưới đây chạy test có sẵn; môi trường simulator cần được cài riêng cho integration test Flutter.
 
 ```bash
-python -c "import secrets; print(secrets.token_urlsafe(32))"
+# Web demo logic
+cd frontend
+bun run test:toeic
+
+# Flutter unit/widget
+cd ../mobile
+flutter analyze
+flutter test
+
+# Flutter integration trên simulator/emulator đang chạy
+flutter test integration_test/app_test.dart \
+  -d <device-id> \
+  --dart-define=APP_MODE=demo
 ```
 
-Copy the content and use that as password / secret key. And run that again to generate another secure key.
+Để chạy backend tests, bật PostgreSQL rồi dùng `cd backend && uv run bash scripts/test.sh`. Các test API cần database và môi trường backend đã cài.
 
-## Backend Development
+## Firebase và triển khai
 
-Backend docs: [backend/README.md](./backend/README.md).
+`firebase.json` hiện cấu hình Firebase Hosting để phục vụ bản web tĩnh từ `backend/app/frontend`. Firebase không cung cấp API cho app này: web/API thật và Flutter API mode đều gọi FastAPI. Flutter demo offline không cần Firebase.
 
-## Frontend Development
+Để build bản demo offline cho Firebase Hosting, chạy từ `frontend/`:
 
-Frontend docs: [frontend/README.md](./frontend/README.md).
+```bash
+VITE_DEMO_MODE=true bun run build
+```
 
-## Deployment
+Muốn deploy Hosting, cần cài Firebase CLI, đăng nhập tài khoản có quyền vào project được chọn và xác nhận đúng project trước khi chạy từ thư mục gốc:
 
-Deployment docs: [deployment.md](./deployment.md).
+```bash
+firebase deploy --only hosting
+```
 
-Docker Compose deployment: [deployment-docker-compose.md](./deployment-docker-compose.md).
+Lệnh deploy cập nhật website từ nội dung đã build; không deploy API hoặc database. Bản Hosting này chạy demo offline. Để có backend thật, cần triển khai FastAPI/PostgreSQL riêng rồi build frontend với `VITE_API_URL` trỏ tới API đó.
 
-## Development
+## Cấu trúc repo
 
-General development docs: [development.md](./development.md).
+| Đường dẫn | Nội dung |
+| --- | --- |
+| `frontend/` | Web React, demo offline, giao diện sinh viên và giảng viên |
+| `backend/` | FastAPI, PostgreSQL models, DOCX parser, chấm điểm và analytics |
+| `mobile/` | Ứng dụng Flutter iOS/Android; demo offline và API mode |
+| `deliverables/` | Báo cáo, đề mẫu DOCX, ERD, schema và tài liệu bàn giao |
+| `scripts/` | Script tạo DOCX, kiểm tra parser và tiện ích repo |
 
-This includes the local FastAPI and Vite workflow, Docker Compose services, `.env` configuration, and more.
-
-## Release Notes
-
-Check the file [release-notes.md](./release-notes.md).
-
-## License
-
-The Full Stack FastAPI Template is licensed under the terms of the MIT license.
+Tài liệu liên quan: [ERD và checklist](deliverables/ERD_and_Checklist.md), [backend](backend/README.md), [frontend](frontend/README.md), [Flutter app](mobile/README.md), [quy trình phát triển](development.md).
